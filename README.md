@@ -2,6 +2,19 @@
 
 把本地目录推到 GitHub，并且**证明**线上跟本地一样：推之前打包，推之后比哈希，0 差异才算完成。
 
+## In English
+
+**repo-push** — push a local folder to GitHub and prove the remote matches byte for byte. `pack` prints every file's path, size and git blob SHA; after pushing (plain `git push`, or the platform API when the machine has no git credentials) `verify` compares the remote SHAs against the local ones.
+
+```bash
+python repopush.py pack /path/to/package -o /tmp/pack.json
+python repopush.py verify /tmp/pack.json --remote "README.md=<remote sha>"
+```
+
+Only `0 differences` counts as done — "I uploaded it" is not a result. The SHA is `sha1("blob <size>\0" + content)`, identical to `git hash-object`, so nothing needs to be downloaded for the comparison (the raw file host is unreliable anyway).
+
+One file, Python 3.8+, no dependencies. `.git`, `node_modules`, venvs, caches, logs, backups and `.env` are skipped automatically; `*.zip` passes through.
+
 起因很具体：手工往 GitHub 传文件时，中文内容要逐个打进工具参数，容易错；上传完又只能下载回来比对，而 `raw.githubusercontent.com` 经常直连被断。于是把两头做成脚本——打包算 sha、核验比 sha，中间推送走平台接口。
 
 ## 别人怎么用（四步）
