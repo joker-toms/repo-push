@@ -4,6 +4,36 @@
 
 起因很具体：手工往 GitHub 传文件时，中文内容要逐个打进工具参数，容易错；上传完又只能下载回来比对，而 `raw.githubusercontent.com` 经常直连被断。于是把两头做成脚本——打包算 sha、核验比 sha，中间推送走平台接口。
 
+## 别人怎么用（四步）
+
+只要一个文件 `scripts/repopush.py`：纯 Python 3.8+，不用装任何库，放哪个目录都行。
+
+1. **拿到手**：点上面的 `scripts/repopush.py` → Raw → 右键另存；或者 `git clone` 整个仓库。
+2. **打包**（先看清这次要推哪些文件）：
+
+   ```bash
+   python repopush.py pack /你的/目录 -o /tmp/pack.json
+   ```
+
+   输出每个文件的路径、大小、git blob sha；`node_modules`、`.env`、日志、备份这类自动挡掉，`*.zip` 默认放行。
+3. **推送**（看你这台机器有没有 git 凭据，任选其一）：
+   - 有凭据：`git add -A` → `git commit -m "..."` → `git push`，最省事
+   - 没凭据：用平台的批量推文件接口，**内容从 `pack.json` 里取，不要手抄**——手抄中文和路径是这类事情最大的出错来源
+4. **核验**（这步别省）：
+
+   ```bash
+   python repopush.py verify /tmp/pack.json --remote "README.md=<线上 sha>" --remote "SKILL.md=<线上 sha>"
+   ```
+
+   看到 `结论：0 差异，推送完成` 才算推完。线上 sha 在仓库文件列表里，或看接口返回的 blob sha。
+
+几个常见情况：
+
+- 只想弄清「我要推哪些文件」：光跑 `pack` 就够，它本身就是清单工具。
+- 提示「线上多 N 个」：多半是建仓时自带的 README 之类，确认后删掉或纳入本地，别当没看见。
+- 判定不一致但肉眼看一样：换行符 / BOM 差异，统一 UTF-8 无 BOM、LF，比 sha 不要靠眼睛。
+- 想先确认脚本没坏：`python repopush.py selftest`，10 条全 ✓ 说明正常。
+
 ## 用起来
 
 ```bash
